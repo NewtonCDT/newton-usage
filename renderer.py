@@ -80,3 +80,66 @@ def render(scale, readings, status, status_color, failed=False):
     im.putalpha(mask)
     return im
 
+
+
+BAR_WIDTH, BAR_HEIGHT = 350, 28
+SKIN_SIZES = {"classic": (WIDTH, HEIGHT), "bar": (BAR_WIDTH, BAR_HEIGHT)}
+
+
+def render_bar(scale, readings, status, status_color, failed=False):
+    """Single-row gauge for spare space in a window title bar."""
+    ow, oh = round(BAR_WIDTH * scale), round(BAR_HEIGHT * scale)
+    w, h = ow * 4, oh * 4
+    k = 4 * scale
+    im = Image.new("RGB", (w, h))
+    d = ImageDraw.Draw(im)
+
+    def q(v):
+        return round(v * k)
+
+    def xy(*values):
+        return tuple(q(v) for v in values)
+
+    def txt(x, y, content, size, color, bold=False, anchor="lm"):
+        d.text(xy(x, y), content, font=font(q(size), bold), fill=color, anchor=anchor)
+
+    for iy in range(h):
+        t = iy / max(1, h-1)
+        d.line((0, iy, w, iy), fill=tuple(round(a+(b-a)*t) for a,b in zip((26,32,35),(16,22,24))))
+    d.rounded_rectangle(xy(.6,.6,BAR_WIDTH-1.2,BAR_HEIGHT-1.2),
+                        radius=q(6), outline="#4c6260", width=max(1,q(.8)))
+
+    for i, (_, pct, reset, accent) in enumerate(readings):
+        x = 8 + 151*i
+        color = "#92a0a2" if failed or pct is None else "#f16964" if pct <= 20 else "#f0a767" if pct <= 35 else accent
+        txt(x,13.5,"5 h" if i == 0 else "Sem",10,"#a4b1b3",True)
+        label = "—" if pct is None else f"{pct:.0f}%"
+        txt(x+27,13.5,label,12 if len(label)>3 else 13,"#a8b1b1" if failed else "#f3f3ee",True)
+        bx=x+68
+        d.rounded_rectangle(xy(bx,11.5,bx+21,16.5),radius=q(2.5),fill="#344344")
+        if pct is not None and pct>0:
+            length=21*max(0,min(100,pct))/100
+            d.rounded_rectangle(xy(bx,11.5,bx+length,16.5),radius=q(min(2.5,length/2)),fill=color)
+        reset = reset.replace(" ", "") if reset not in ("No informado", "Por confirmar", "—") else "—"
+        txt(x+96,13.5,"↻ "+reset,9,color)
+    for x in (151,304):
+        d.line(xy(x,6,x,22), fill="#394846", width=max(1,q(.7)))
+
+    # Keep simulated, disconnected, and alert states visible at a glance.
+    if status.startswith("DEMO"):
+        short="DEMO"
+    elif failed:
+        short="ERR"
+    elif status.startswith("Alerta"):
+        short="! Aviso"
+    elif status.startswith("Actualizado"):
+        short=status.rsplit(" ",1)[-1]
+    else:
+        short="…"
+    txt(326.5,13.5,short,8.5,status_color,True,"mm")
+    im=im.resize((ow,oh),Image.Resampling.LANCZOS).convert("RGBA")
+    mask=Image.new("L",(w,h),0)
+    ImageDraw.Draw(mask).rounded_rectangle((0,0,w-1,h-1),radius=q(6),fill=255)
+    mask=mask.resize((ow,oh),Image.Resampling.LANCZOS).point(lambda p:255 if p>=128 else 0)
+    im.putalpha(mask)
+    return im

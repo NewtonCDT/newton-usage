@@ -101,7 +101,7 @@ def query_limits(command=None, timeout=30):
             return msg.get("result") or {}
     try:
         send({"method": "initialize", "id": 1, "params": {"clientInfo": {
-            "name": "newton_usage", "title": APP, "version": "0.3.0"}}})
+            "name": "newton_usage", "title": APP, "version": "0.4.0"}}})
         response(1)
         send({"method": "initialized", "params": {}})
         send({"method": "account/rateLimits/read", "id": 2})
@@ -170,6 +170,36 @@ def compact_reset(reset):
     return f"{days} d {hours} h" if days else f"{hours} h {mins:02d} m"
 
 
+def load_skin():
+    try:
+        skin = json.loads((local_dir() / "preferences.json").read_text(encoding="utf-8")).get("skin")
+        return skin if skin in ("classic", "bar") else "classic"
+    except (OSError, ValueError, AttributeError):
+        return "classic"
+
+
+def save_skin(skin):
+    if skin not in ("classic", "bar"):
+        return
+    try:
+        folder = local_dir()
+        folder.mkdir(parents=True, exist_ok=True)
+        target = folder / "preferences.json"
+        # Preserve future settings and write atomically in the same directory.
+        try:
+            prefs = json.loads(target.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            prefs = {}
+        if not isinstance(prefs, dict):
+            prefs = {}
+        prefs["skin"] = skin
+        tmp = folder / "preferences.tmp"
+        tmp.write_text(json.dumps(prefs), encoding="utf-8")
+        tmp.replace(target)
+    except OSError:
+        pass
+
+
 class Widget:
     WIDTH, HEIGHT = 336, 104
     MASK = "#ff00ff"
@@ -190,6 +220,7 @@ class Widget:
         self.top = True
         self.dpi_scale = max(1.0, min(2.0, root.winfo_fpixels("1i")/96)) if os.name == "nt" else 1.0
         self.scale = self.dpi_scale
+        self.skin = args.skin or load_skin()
         self.drag = None
         self._render_key = None
         self._photo = None
@@ -217,20 +248,48 @@ class Widget:
         self.menu.add_checkbutton(label="Siempre visible", command=self.toggle)
         self.menu_var = tk.BooleanVar(value=True)
         self.menu.entryconfig(2, variable=self.menu_var)
+        skins = tk.Menu(self.menu, tearoff=False)
+        self.skin_var = tk.StringVar(value=self.skin)
+        for label, value in (("Clásico", "classic"), ("Barra delgada", "bar")):
+            skins.add_radiobutton(label=label, value=value, variable=self.skin_var,
+                                  command=lambda v=value: self.set_skin(v))
+        self.menu.add_cascade(label="Diseño", menu=skins)
         sizes = tk.Menu(self.menu, tearoff=False)
-        for label, scale in (("Pequeño (286 px)", .85), ("Normal (336 px)", 1), ("Grande (420 px)", 1.25)):
+        for label, scale in (("Pequeño (85%)", .85), ("Normal (100%)", 1), ("Grande (125%)", 1.25)):
             sizes.add_command(label=label, command=lambda x=scale: self.resize(x))
         self.menu.add_cascade(label="Tamaño", menu=sizes)
         self.menu.add_separator()
         self.menu.add_command(label="Cerrar", command=root.destroy)
-        w,h=round(self.WIDTH*self.scale),round(self.HEIGHT*self.scale)
-        root.geometry(f"{w}x{h}+{max(0,root.winfo_screenwidth()-w-24)}+40")
+        self.place_initial()
         self.draw()
         root.after(150, self.tick)
         self.request()
+    def dimensions(self):
+        from renderer import SKIN_SIZES
+        width, height = SKIN_SIZES[self.skin]
+        return round(width*self.scale), round(height*self.scale)
+
+    def place_initial(self):
+        w, h = self.dimensions()
+        screen = self.root.winfo_screenwidth()
+        x = max(0, (screen-w)//2) if self.skin == "bar" else max(0,screen-w-24)
+        y = 6 if self.skin == "bar" else 40
+        self.root.geometry(f"{w}x{h}+{x}+{y}")
+
+    def set_skin(self, skin):
+        if skin not in ("classic", "bar") or skin == self.skin:
+            return
+        self.skin = skin
+        self.skin_var.set(skin)
+        if not self.args.demo:
+            save_skin(skin)
+        self.place_initial()
+        self.draw()
+
     def resize(self, scale):
         self.scale = scale*self.dpi_scale
-        self.root.geometry(f"{round(self.WIDTH*self.scale)}x{round(self.HEIGHT*self.scale)}")
+        w, h = self.dimensions()
+        self.root.geometry(f"{w}x{h}")
         self.draw()
     def start_drag(self, event):
         self.drag = (event.x_root-self.root.winfo_x(), event.y_root-self.root.winfo_y())
@@ -294,7 +353,7 @@ class Widget:
             pass
     def draw(self):
         from PIL import ImageTk
-        from renderer import render
+        from renderer import render, render_bar
         readings = []
         for duration, label, accent in ((FIVE, "5 horas", self.GOLD), (WEEK, "Semanal", self.TEAL)):
             value=(self.snapshot or {}).get(duration)
@@ -312,11 +371,12 @@ class Widget:
             status, status_color = "Actualizado " + dt.datetime.fromtimestamp(self.last).strftime("%H:%M"), MUTED
         else:
             status, status_color = "Esperando datos…", MUTED
-        key=(self.scale,tuple(readings),status,status_color,self.failed)
+        key=(self.skin,self.scale,tuple(readings),status,status_color,self.failed)
         if key==self._render_key:
             return
         self._render_key=key
-        image=render(self.scale,readings,status,status_color,self.failed)
+        renderer = render_bar if self.skin == "bar" else render
+        image=renderer(self.scale,readings,status,status_color,self.failed)
         self._photo=ImageTk.PhotoImage(image)
         self.canvas.delete("all")
         self.canvas.create_image(0,0,anchor="nw",image=self._photo)
@@ -348,6 +408,7 @@ class Widget:
 
 def main():
     p = argparse.ArgumentParser(description=APP)
+    p.add_argument("--skin", choices=("classic", "bar"), help="Diseño inicial (por defecto, el último seleccionado).")
     p.add_argument("--demo", action="store_true", help="Mostrar datos simulados, sin conexión.")
     p.add_argument("--codex", help="Ruta al ejecutable Codex, si no está en PATH.")
     p.add_argument("--interval", type=int, default=INTERVAL, help="Segundos entre consultas (mín. 60).")
@@ -398,4 +459,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

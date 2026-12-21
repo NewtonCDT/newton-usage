@@ -2,14 +2,16 @@
 
 A small, always-on-top desktop monitor for the remaining shared ChatGPT/Codex usage allowance. Developed by **Newton Labs SpA**.
 
-![Newton Usage widget, simulated readings](assets/preview.png)
+![Newton Usage classic widget, simulated readings](assets/preview.png)
+
+![Newton Usage slim bar, simulated readings](assets/preview-bar.png)
 
 [Instrucciones en español](LEEME.md)
 
 ## Features
 
 - Displays available five-hour and weekly allowance (where reported by Codex), and reset countdowns.
-- Compact 336 × 104 logical-pixel, borderless widget with antialiased gauges.
+- Two borderless skins: Classic (336 × 104 logical pixels) and Slim bar (350 × 28 logical pixels).
 - Refreshes every five minutes by default; a right-click menu offers manual refresh, size, always-on-top and exit.
 - Warns of rapid weekly usage decreases and low remaining allowance.
 - Stores only timestamped quota readings and reset times locally; disable with `--no-history`.
@@ -40,7 +42,7 @@ If Codex CLI is already authenticated, skip the login step. Install Codex CLI se
 To preview without contacting your account, run the launcher with `--demo`.
 To query once without a GUI, use `--json`. Other options: `--interval 120`, `--alert 3`, `--codex PATH`, `--no-history`.
 
-Drag the widget to move it. Right-click to open its menu.
+Drag the widget to move it. Right-click → Diseño → Barra delgada to select the slim bar; Clásico restores the original skin. The selection is saved locally (not in demo mode). Launch with `--skin bar` or `--skin classic` to override it. The bar starts at the top center; drag it into an unused section of a window title bar. It overlays, rather than attaches to, application windows.
 
 ## Privacy and limitations
 
@@ -58,5 +60,5 @@ Windows is the tested desktop platform; rounded corners and always-on-top behavi
 
 Tests are local and use a simulated app server, not an authenticated account.
 
-Current release: **v0.3.0** (preview).
+Current development: **v0.4.0** (preview); the published v0.3.0 release remains available.
 Feedback and reproducible issues are welcome. Please never include account credentials or private conversation content in issues.
