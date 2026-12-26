@@ -7,7 +7,7 @@ Siempre visible está activado al iniciar.
 ## Actualizar desde una versión anterior
 1. Cierra el widget anterior.
 2. Extrae todos los archivos del ZIP en una carpeta nueva.
-3. Si falta Pillow, instala con python -m pip install pillow (Linux: python3 -m pip install pillow en un entorno virtual o instala python3-pil.imagetk). En Windows abre iniciar_windows.bat; en Linux ejecuta:
+3. Si falta Pillow, instálalo con `python -m pip install pillow` (en Linux, usa un entorno virtual o los paquetes del sistema indicados abajo). En Windows abre iniciar_windows.bat; en Linux ejecuta:
    sh iniciar_linux.sh
 4. Arrastra el widget con el botón izquierdo para moverlo.
 5. Clic derecho: Actualizar ahora, Detalles y estado, Siempre visible,
@@ -25,8 +25,13 @@ misma ubicación.
 ## Instalación si aún no tienes Codex
 Instala Python 3.10+ con Tcl/Tk y Codex CLI. Para Windows, consulta las
 instrucciones oficiales del instalador en https://learn.chatgpt.com/docs/cli.
-Ubuntu/Debian: instala python3-tk y Codex CLI.
-Ejecuta codex login con tu cuenta de ChatGPT, no con una API key.
+Ubuntu/Debian: instala Codex CLI y las dependencias gráficas. En Ubuntu 24.04 se validó el uso de los paquetes del sistema:
+
+    sudo apt install python3-tk python3-pil.imagetk
+
+Como alternativa, puedes usar un entorno virtual con Pillow instalado desde `requirements.txt`.
+
+Ejecuta `codex login` con tu cuenta de ChatGPT, no con una API key. Si ya estás autenticado, omite este paso.
 
 ## Diagnóstico desde terminal
 Windows (PowerShell, en la carpeta extraída):
@@ -59,9 +64,18 @@ marco y superior, pero el gestor de ventanas puede ignorar la prioridad,
 y las esquinas pueden verse rectangulares. No hay inicio automático del SO.
 La posición no se conserva al cerrar; se puede mover cada vez.
 No detecta el modelo seleccionado en ChatGPT.
-Probado en Windows con datos simulados y seis pruebas automatizadas, incluido
-el protocolo con un servidor simulado. La conexión real ya se comprobó en
-v0.1; no se ha vuelto a comprobar en v0.3 ni se ha probado en Linux.
 
+## Validación en Linux — v0.4.0
 
-V0.3: renderizado antialias 4x con Pillow, escalado DPI en Windows y tipografía Segoe UI (DejaVu Sans en Linux). El tamaño se expresa en píxeles lógicos en Windows. Se comprobó el renderizador y la ventana con datos simulados; no se ha comprobado esta revisión con una cuenta real ni en Linux.
+El 26 de diciembre de 2026 se validó Newton Usage v0.4.0 en Ubuntu 24.04, GNOME / Wayland, Python 3.12.3, Pillow 10.2.0 y Codex CLI 0.155.1.
+
+- Se ejecutaron ambos modos de demostración y se confirmó visualmente la Barra delgada.
+- La consulta real autenticada con `--json` fue exitosa. Los porcentajes de las ventanas de cinco horas y semanal coincidieron con los del widget en modo normal.
+- Las nueve pruebas automatizadas fueron aprobadas.
+- No se modificó el código fuente. Solo fue necesario instalar la dependencia gráfica faltante, `python3-pil.imagetk`.
+
+Windows había sido probado previamente con datos simulados. La validación en Linux corresponde a la configuración indicada; aún falta comprobar exhaustivamente el comportamiento siempre visible entre aplicaciones, múltiples monitores y otros entornos de escritorio.
+
+V0.3 incorporó renderizado antialias 4x con Pillow, escalado DPI en Windows y tipografía Segoe UI (DejaVu Sans en Linux). El tamaño se expresa en píxeles lógicos en Windows.
+
+Versión validada: [v0.4.0 – Slim Bar](https://github.com/NewtonCDT/newton-usage/releases/tag/v0.4.0) (versión preliminar).

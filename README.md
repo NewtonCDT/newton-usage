@@ -37,6 +37,13 @@ Linux (Ubuntu/Debian example):
     codex login
     sh iniciar_linux.sh
 
+On Ubuntu 24.04, the system Python packages are also a tested working setup (no virtual environment required):
+
+    sudo apt install python3-tk python3-pil.imagetk
+    sh iniciar_linux.sh --skin bar
+
+Choose one dependency installation approach (virtual environment or system packages).
+
 If Codex CLI is already authenticated, skip the login step. Install Codex CLI separately if needed.
 
 To preview without contacting your account, run the launcher with `--demo`.
@@ -52,7 +59,18 @@ It records no conversation content. The local history contains timestamps, repor
 
 The app does not identify the model selected on another device or estimate billable tokens.
 It does not invent missing quota windows or reset times. A failed refresh is visibly marked.
-Windows is the tested desktop platform; rounded corners and always-on-top behavior on Linux depend on the window manager. Linux desktop testing is pending.
+Rounded corners and always-on-top behavior on Linux depend on the window manager. Multi-monitor positioning and persistent always-on-top behavior across applications have not yet been fully validated.
+
+## Platform validation
+
+On 26 December 2026, v0.4.0 was validated on Ubuntu 24.04 (GNOME / Wayland), Python 3.12.3, Pillow 10.2.0 and Codex CLI 0.155.1.
+
+- Both demo launch modes were exercised; the Slim Bar was visually confirmed.
+- The authenticated `--json` query succeeded, and the live Slim Bar displayed the same five-hour and weekly remaining allowances.
+- All nine automated tests passed on Linux.
+- No source-code changes were required; the missing system dependency was `python3-pil.imagetk`.
+
+Windows had previously been tested with simulated data. Linux validation applies to the configuration above, not to every distribution or desktop environment.
 
 ## Tests
 
@@ -60,5 +78,5 @@ Windows is the tested desktop platform; rounded corners and always-on-top behavi
 
 Tests are local and use a simulated app server, not an authenticated account.
 
-Current development: **v0.4.0** (preview); the published v0.3.0 release remains available.
+Current preview: [**v0.4.0**](https://github.com/NewtonCDT/newton-usage/releases/tag/v0.4.0); the published v0.3.0 release remains available.
 Feedback and reproducible issues are welcome. Please never include account credentials or private conversation content in issues.
